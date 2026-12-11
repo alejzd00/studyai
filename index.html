@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0e0d10">
+  <meta name="description" content="StudyAI: chemistry and French practice with an AI tutor.">
+  <title>StudyAI</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="shell">
+    <nav class="sidebar" aria-label="Sections">
+      <div class="brand"><img src="icons/icon.svg" alt="" width="28" height="28"><span>StudyAI</span></div>
+      <button class="nav" data-view="home" aria-current="page">Dashboard</button>
+      <button class="nav" data-view="tutor" id="nav-tutor">AI Tutor</button>
+      <button class="nav" data-view="chem">Chemistry</button>
+      <button class="nav" data-view="french">French</button>
+      <button class="nav" data-view="cards">Flashcards</button>
+      <button class="nav" data-view="quiz">Quizzes</button>
+      <button class="nav" data-view="settings">Settings</button>
+      <div class="status" id="status" role="status">Connecting…</div>
+    </nav>
+
+    <main id="main" tabindex="-1">
+      <div class="banner" id="practice-banner" hidden>Practice-only mode: the AI tutor is turned off.</div>
+
+      <!-- Dashboard -->
+      <section class="view" id="view-home">
+        <h1>Ready to study?</h1>
+        <p class="lead">Practise chemistry and French, review flashcards, and ask the tutor when you're stuck.</p>
+        <div class="grid">
+          <button class="tile" data-go="chem"><strong>Chemistry</strong><span>Topics and generated problems with worked solutions</span></button>
+          <button class="tile" data-go="french"><strong>French</strong><span>Vocabulary, conjugation and grammar notes</span></button>
+          <button class="tile" data-go="cards"><strong>Flashcards</strong><span>Spaced repetition from decks on your USB</span></button>
+          <button class="tile" data-go="quiz"><strong>Quizzes</strong><span>Multiple choice from any deck</span></button>
+        </div>
+        <h2>Recent practice</h2>
+        <ul class="history" id="history"><li class="muted">Nothing yet. Your results will show up here.</li></ul>
+      </section>
+
+      <!-- AI tutor -->
+      <section class="view" id="view-tutor" hidden>
+        <h1>AI Tutor</h1>
+        <p class="muted" id="tutor-mode"></p>
+        <div class="row">
+          <label>Subject
+            <select id="tutor-subject"><option value="">General</option><option value="chemistry">Chemistry</option><option value="french">French</option></select>
+          </label>
+          <button class="ghost" id="tutor-clear">New conversation</button>
+        </div>
+        <div class="chat" id="chat" aria-live="polite"></div>
+        <form class="composer" id="tutor-form">
+          <textarea id="tutor-input" rows="2" placeholder="Ask about a concept, or paste a problem you're working on…" required></textarea>
+          <button class="primary" type="submit">Ask</button>
+        </form>
+      </section>
+
+      <!-- Chemistry -->
+      <section class="view" id="view-chem" hidden>
+        <h1>Chemistry</h1>
+        <div class="tabs" role="tablist">
+          <button role="tab" class="tab" data-tab="chem-practice" aria-selected="true">Practice</button>
+          <button role="tab" class="tab" data-tab="chem-topics" aria-selected="false">Topics</button>
+          <button role="tab" class="tab" data-tab="chem-tools" aria-selected="false">Molar mass calculator</button>
+        </div>
+        <div class="panel" id="chem-practice">
+          <div class="row">
+            <label>Problem type <select id="chem-kind"><option value="">Mixed</option></select></label>
+            <button class="primary" id="chem-new">New problem</button>
+          </div>
+          <div class="card problem" id="chem-problem"><p class="muted">Press “New problem” to start.</p></div>
+        </div>
+        <div class="panel" id="chem-topics" hidden></div>
+        <div class="panel" id="chem-tools" hidden>
+          <form class="row" id="mm-form">
+            <label>Formula <input id="mm-input" placeholder="e.g. Ca(OH)2" autocomplete="off" required></label>
+            <button class="primary">Calculate</button>
+          </form>
+          <pre class="card" id="mm-out" hidden></pre>
+        </div>
+      </section>
+
+      <!-- French -->
+      <section class="view" id="view-french" hidden>
+        <h1>French</h1>
+        <div class="tabs" role="tablist">
+          <button role="tab" class="tab" data-tab="fr-vocab" aria-selected="true">Vocabulary</button>
+          <button role="tab" class="tab" data-tab="fr-conj" aria-selected="false">Conjugation</button>
+          <button role="tab" class="tab" data-tab="fr-grammar" aria-selected="false">Grammar</button>
+        </div>
+        <div class="panel" id="fr-vocab">
+          <div class="row">
+            <label>Direction <select id="fr-dir"><option value="">Mixed</option><option value="fr_en">French → English</option><option value="en_fr">English → French</option></select></label>
+            <button class="primary" id="fr-vocab-new">Next word</button>
+            <span class="score" id="fr-vocab-score"></span>
+          </div>
+          <div class="card problem" id="fr-vocab-q"><p class="muted">Press “Next word” to start.</p></div>
+        </div>
+        <div class="panel" id="fr-conj" hidden>
+          <div class="row">
+            <label>Tense <select id="fr-tense"><option value="">Mixed</option><option value="present">Présent</option><option value="passe_compose">Passé composé</option></select></label>
+            <button class="primary" id="fr-conj-new">New verb</button>
+            <span class="score" id="fr-conj-score"></span>
+          </div>
+          <div class="card problem" id="fr-conj-q"><p class="muted">Press “New verb” to start.</p></div>
+          <div class="accents" aria-label="Accent keys">
+            <span class="muted">Accents:</span>
+            <button class="key" type="button">é</button><button class="key" type="button">è</button><button class="key" type="button">ê</button>
+            <button class="key" type="button">à</button><button class="key" type="button">ç</button><button class="key" type="button">ô</button>
+            <button class="key" type="button">û</button><button class="key" type="button">î</button><button class="key" type="button">ë</button>
+          </div>
+          <form class="row" id="fr-table-form">
+            <label>Look up a verb <select id="fr-verb"></select></label>
+            <button class="ghost">Show table</button>
+          </form>
+          <div id="fr-table"></div>
+        </div>
+        <div class="panel" id="fr-grammar" hidden></div>
+      </section>
+
+      <!-- Flashcards -->
+      <section class="view" id="view-cards" hidden>
+        <h1>Flashcards</h1>
+        <div class="row">
+          <label>Deck <select id="deck-select"></select></label>
+          <label class="check"><input type="checkbox" id="due-only" checked> Due cards first</label>
+          <label class="file ghost">Import deck from USB…<input type="file" id="deck-file" accept=".json,.csv,.txt,application/json,text/csv" hidden></label>
+        </div>
+        <div class="flash" id="flash" tabindex="0" aria-live="polite">
+          <div class="face" id="flash-face">Choose a deck.</div>
+          <div class="flash-hint muted" id="flash-hint">Click or press Space to flip</div>
+        </div>
+        <div class="row center" id="flash-actions" hidden>
+          <button class="bad" id="flash-wrong">Still learning (1)</button>
+          <button class="good" id="flash-right">Got it (2)</button>
+        </div>
+        <p class="muted center" id="flash-count"></p>
+      </section>
+
+      <!-- Quizzes -->
+      <section class="view" id="view-quiz" hidden>
+        <h1>Practice quiz</h1>
+        <div class="row">
+          <label>Deck <select id="quiz-deck"></select></label>
+          <label>Questions <select id="quiz-n"><option>5</option><option selected>10</option><option>20</option></select></label>
+          <button class="primary" id="quiz-start">Start quiz</button>
+        </div>
+        <form id="quiz-form"></form>
+        <div id="quiz-result"></div>
+      </section>
+
+      <!-- Settings -->
+      <section class="view" id="view-settings" hidden>
+        <h1>Settings</h1>
+        <div class="card">
+          <h2>Practice-only mode</h2>
+          <p>Turns off the AI tutor on this device, for times your teacher asks for no AI help. Flashcards and practice keep working.</p>
+          <label class="check"><input type="checkbox" id="practice-only"> Practice-only mode</label>
+        </div>
+        <div class="card">
+          <h2>Using StudyAI responsibly</h2>
+          <p>StudyAI is a study and practice tool. Don't open it during a test or graded assessment unless your teacher has said it's allowed. It doesn't hide itself and doesn't interact with exam software such as LockDown Browser. Close it before an exam starts.</p>
+        </div>
+        <div class="card">
+          <h2>Your data</h2>
+          <p class="muted" id="storage-info"></p>
+          <div class="row">
+            <button class="ghost" id="export-progress">Download progress backup</button>
+            <a class="ghost button" href="sample-deck.csv" download>Download a sample deck (CSV)</a>
+          </div>
+          <div id="restore-row" hidden>
+            <p class="muted">In browser-only mode your progress is saved in this browser. Download a backup to your USB now and then; if the browser is reset, restore it here.</p>
+            <label class="file ghost">Restore progress backup…<input type="file" id="restore-file" accept=".json,application/json" hidden></label>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="alert" hidden></div>
+  <script src="materials.js" defer></script>
+  <script src="local-api.js" defer></script>
+  <script src="app.js" defer></script>
+</body>
+</html>
